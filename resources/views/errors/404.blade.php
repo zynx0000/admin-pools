@@ -1,0 +1,1 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><link rel="stylesheet" href="{{ asset('css/app.css') }}"><body class="login-page"><main class="done-card"><div class="eyebrow">404 · НЕ НАЙДЕНО</div><h1>Страница недоступна</h1><a class="button primary" href="{{ route('admin.dashboard') }}">На главную</a></main></body></html>
