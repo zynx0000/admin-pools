@@ -1,66 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pulse — админ-панель опросов
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Учебный проект панели опросов на Laravel 12. В проект входят управление категориями и опросами, публичное анонимное заполнение, короткие ссылки, аналитика ответов, CSV-экспорт и API статистики.
 
-## About Laravel
+## Что нужно установить
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 или новее (проверено на PHP 8.4)
+- Composer
+- MySQL 8.0+ (в OSPanel можно включить MySQL 8.4)
+- Для быстрого локального запуска подходит SQLite, она уже входит в поставку PHP
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Быстрый запуск для демонстрации (SQLite)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Откройте PowerShell в каталоге проекта `admin-polls` и выполните:
 
-## Learning Laravel
+```powershell
+Copy-Item .env.example .env
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Измените строку `DB_CONNECTION=mysql` в `.env` на `DB_CONNECTION=sqlite`, затем выполните:
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```powershell
+New-Item -ItemType File -Force database/database.sqlite
+php artisan key:generate
+php artisan migrate:fresh --seed
+php artisan serve
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Откройте `http://127.0.0.1:8000/admin/login`.
 
-## Laravel Sponsors
+Демо-вход администратора: `admin` / `toor`. Вход аналитика: `analyst` / `an@lyst-2026`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Запуск с MySQL 8.4 в OSPanel
 
-### Premium Partners
+1. В OSPanel откройте раздел модулей и запустите MySQL 8.4.
+2. Создайте базу данных `polls` с кодировкой `utf8mb4` (через phpMyAdmin или консоль MySQL).
+3. В `.env` задайте `DB_CONNECTION=mysql`, `DB_HOST=MySQL-8.4`, `DB_PORT=3306`, `DB_DATABASE=polls`, `DB_USERNAME=root` и пароль вашей установки.
+4. Выполните `php artisan key:generate`, `php artisan migrate:fresh --seed` и `php artisan serve`.
+5. Откройте `http://127.0.0.1:8000/admin/login`.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+В SQL-командной строке для создания базы можно выполнить:
 
-## Contributing
+```sql
+CREATE DATABASE polls CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Что посмотреть на защите
 
-## Code of Conduct
+- **Опросы**: создание черновика, типы вопросов, условный показ, публикация, дублирование.
+- **Ссылки**: создать короткую ссылку с лимитом или датой окончания и открыть её в приватном окне.
+- **Ответы**: заполнить опрос, посмотреть сохранённые снимки текста вопросов/вариантов, исключить ответ из статистики.
+- **Аналитика**: распределение выборов, среднее/медиана шкал, текстовые ответы, экспорт CSV.
+- **API токены**: выпустить токен один раз, затем запросить `/api/v1/polls/{id}/stats` с заголовком `Authorization: Bearer <token>`.
+- **Журнал действий**: увидеть административные изменения.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Тесты
 
-## Security Vulnerabilities
+```powershell
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Feature tests используют SQLite in-memory и покрывают вход, роли, категории, ссылки, отправку ответов, снимки, API, отчёты и доступность удалённых опросов.
 
-## License
+## Полезная команда
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```powershell
+php artisan polls:fake-responses 1 50
+```
+
+Она добавляет 50 демонстрационных ответов к опросу с ID 1. Команда предназначена для разработки/демонстрации, не запускайте её на базе с реальными ответами.
+
+## Версия задания
+
+Реализован вариант 1: короткий код из 8 строчных латинских букв/цифр, часовой пояс `Asia/Almaty`, отметка подозрительно быстрого заполнения (менее 2 секунд на вопрос), условный показ вопроса в зависимости от выбранного варианта предыдущего вопрос.
+
+`db-dump.sql` содержит MySQL-совместимую структуру таблиц и ограничений. После импорта выполните `php artisan db:seed`, чтобы добавить демонстрационные категории, опросы и учётные записи.
+
+Структура базы и связи показаны в [ERD_schema.png](ERD_schema.png). Причины основных решений записаны в [DECISIONS.md](DECISIONS.md). Использование AI раскрыто в [AI_USAGE.md](AI_USAGE.md).
