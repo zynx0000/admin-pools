@@ -1,0 +1,34 @@
+digraph PollsERD {
+  graph [rankdir=LR, bgcolor="#f6f8f7", pad="0.3", nodesep="0.4", ranksep="0.8", fontname="Arial", label="PULSE ADMIN POLLS — СХЕМА ДАННЫХ", labelloc=t, fontsize=18, fontcolor="#17201e"];
+  node [shape=record, style="rounded,filled", fillcolor="#ffffff", color="#cbd9d2", fontname="Arial", fontsize=10, margin="0.12,0.08"];
+  edge [color="#6d9e8c", fontname="Arial", fontsize=9, arrowsize=0.7];
+  admins [label="{admins|id PK\llogin UQ\lname\lrole\lpassword\l}"];
+  categories [label="{categories|id PK\ltitle\ltitle_key UQ\ldeleted_at\l}"];
+  polls [label="{polls|id PK\lcategory_id FK\lcreated_by FK\ltitle\lstatus\lstarts_at / ends_at\ldeleted_at\l}"];
+  poll_questions [label="{poll_questions|id PK\lpoll_id FK\lposition\ltype\ltext\lrequired\ldepends_on_question_id FK\ldepends_on_option_id FK\l}"];
+  poll_options [label="{poll_options|id PK\lquestion_id FK\lposition\ltext\l}"];
+  short_links [label="{short_links|id PK\lpoll_id FK\lcreated_by FK\lcode UQ\llimit / expires_at\lis_active\l}"];
+  poll_responses [label="{poll_responses|id PK\lpoll_id FK\lshort_link_id FK\lbrowser_hash UQ\lcompleted_at\lduration_seconds\lis_suspicious / is_excluded\l}"];
+  poll_response_answers [label="{poll_response_answers|id PK\lresponse_id FK\lquestion_id FK\lquestion_text_snapshot\lquestion_type_snapshot\lscale_value / text_value\l}"];
+  poll_response_answer_options [label="{poll_response_answer_options|id PK\lanswer_id FK\loption_id FK\loption_text_snapshot\l}"];
+  poll_link_visitors [label="{poll_link_visitors|id PK\lshort_link_id FK\lbrowser_hash UQ\llast_visited_at\l}"];
+  audit_logs [label="{audit_logs|id PK\ladmin_id FK\laction\lentity_type / entity_id\lchanges JSON\lcreated_at\l}"];
+  api_tokens [label="{api_tokens|id PK\ladmin_id FK\lname\ltoken_hash UQ\lrevoked_at\l}"];
+  categories -> polls [label="1 : N"];
+  admins -> polls [label="создал"];
+  admins -> short_links [label="создал"];
+  polls -> poll_questions [label="1 : N"];
+  poll_questions -> poll_options [label="1 : N"];
+  poll_questions -> poll_questions [label="условие", style=dashed];
+  poll_options -> poll_questions [label="показывает", style=dashed];
+  polls -> short_links [label="1 : N"];
+  short_links -> poll_responses [label="1 : N"];
+  polls -> poll_responses [label="1 : N"];
+  poll_responses -> poll_response_answers [label="1 : N"];
+  poll_questions -> poll_response_answers [label="ответы"];
+  poll_response_answers -> poll_response_answer_options [label="N : M"];
+  poll_options -> poll_response_answer_options [label="снимки"];
+  short_links -> poll_link_visitors [label="посещения"];
+  admins -> audit_logs [label="действия"];
+  admins -> api_tokens [label="токены"];
+}
