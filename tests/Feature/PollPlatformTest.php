@@ -53,6 +53,12 @@ class PollPlatformTest extends TestCase
     public function test_analyst_cannot_manage_categories(): void { $analyst=Admin::create(['login'=>'analyst','name'=>'Аналитик','role'=>'analyst','password'=>'password']); $this->actingAs($analyst,'admin')->get('/admin/categories')->assertForbidden(); }
     public function test_poll_list_requires_authentication_and_works_for_admin(): void { $this->get('/admin/polls')->assertRedirect('/admin/login'); $this->actingAs($this->admin,'admin')->get('/admin/polls')->assertOk(); }
     public function test_admin_can_open_poll_creation_form(): void { $this->actingAs($this->admin,'admin')->get('/admin/polls/create')->assertOk()->assertSee('Новый опрос'); }
+    public function test_admin_can_save_a_poll_with_questions_and_options(): void
+    {
+        $payload=['title'=>'Новый опрос','category_id'=>$this->category->id,'questions'=>[['position'=>1,'type'=>'single','text'=>'Выберите ответ','required'=>1,'options'=>[['position'=>1,'text'=>'Да'],['position'=>2,'text'=>'Нет']]]]];
+        $this->actingAs($this->admin,'admin')->post('/admin/polls',$payload)->assertRedirect();
+        $this->assertDatabaseHas('polls',['title'=>'Новый опрос','status'=>'draft']); $this->assertDatabaseHas('poll_questions',['text'=>'Выберите ответ']); $this->assertDatabaseCount('poll_options',2);
+    }
     public function test_admin_can_create_a_short_link(): void { $poll=$this->poll(); $this->actingAs($this->admin,'admin')->post("/admin/polls/{$poll->id}/links",['name'=>'Рассылка'])->assertRedirect(); $this->assertDatabaseHas('short_links',['poll_id'=>$poll->id,'name'=>'Рассылка']); }
     public function test_public_poll_page_shows_question(): void { $poll=$this->poll(); $link=$this->link($poll); $this->get('/'.$link->code)->assertOk()->assertSee('Выберите вариант'); }
     public function test_public_poll_accepts_a_valid_answer_and_stores_snapshots(): void

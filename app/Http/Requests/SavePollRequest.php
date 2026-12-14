@@ -30,6 +30,7 @@ class SavePollRequest extends FormRequest
             'questions.*.options' => ['nullable', 'array'],
             'questions.*.options.*.id' => ['nullable', 'integer'],
             'questions.*.options.*.position' => ['required_with:questions.*.options', 'integer', 'min:1'],
+            'questions.*.options.*.text' => ['required_with:questions.*.options', 'string', 'min:1', 'max:128'],
             'questions.*.options_text' => ['nullable', 'string'],
         ];
     }

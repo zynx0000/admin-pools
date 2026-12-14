@@ -25,6 +25,7 @@ class PublicPollController extends Controller
         $key = 'poll-open:'.$link->id.':'.$hash;
         if (! cache()->has($key)) { $link->increment('opens_count'); cache()->put($key, true, now()->addMinutes(30)); }
         if (! session()->has('poll-started:'.$link->id.':'.$hash)) { $link->increment('start_count'); session()->put('poll-started:'.$link->id.':'.$hash, true); }
+        session()->put('poll-issued:'.$link->id.':'.$hash, now()->timestamp);
         $cookie = cookie('poll_browser', $visitor, 60 * 24 * 365, '/', null, $request->isSecure(), true, false, 'Lax');
         return response()->view('public.poll', compact('poll', 'link'))->withCookie($cookie);
     }
@@ -42,7 +43,7 @@ class PublicPollController extends Controller
         $hash = hash('sha256', $browser);
         $questions = $poll->questions->keyBy('id');
         $data = $request->validate(['answers' => ['required', 'array'], 'answers.*' => ['nullable']]);
-        $issued = (int) $request->input('_issued_at', now()->timestamp);
+        $issued = (int) session()->pull('poll-issued:'.$link->id.':'.$hash, now()->timestamp);
         DB::transaction(function () use ($request, $link, $poll, $questions, $data, $hash, $issued) {
             $locked = ShortLink::whereKey($link->id)->lockForUpdate()->firstOrFail();
             if ($locked->limit !== null && $locked->responses()->whereNotNull('completed_at')->count() >= $locked->limit) throw ValidationException::withMessages(['poll' => 'Лимит ответов достигнут.']);
