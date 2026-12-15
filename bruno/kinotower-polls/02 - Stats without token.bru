@@ -1,0 +1,25 @@
+meta {
+  name: Stats without token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/polls/{{pollId}}/stats
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: 401
+}
+
+tests {
+  test("Rejects requests without a bearer token", function() {
+    expect(res.getStatus()).to.equal(401);
+  });
+}

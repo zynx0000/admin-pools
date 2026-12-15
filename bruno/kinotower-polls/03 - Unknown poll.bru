@@ -1,0 +1,29 @@
+meta {
+  name: Unknown poll
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/polls/{{missingPollId}}/stats
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{apiToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: 404
+}
+
+tests {
+  test("Returns 404 for an unknown poll", function() {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

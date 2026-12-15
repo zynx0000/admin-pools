@@ -82,7 +82,31 @@ class PollPlatformTest extends TestCase
         $this->actingAs($this->admin,'admin')->post('/admin/polls',$payload)->assertRedirect();
         $this->assertDatabaseHas('polls',['title'=>'Новый опрос','status'=>'draft']); $this->assertDatabaseHas('poll_questions',['text'=>'Выберите ответ']); $this->assertDatabaseCount('poll_options',2);
     }
-    public function test_admin_can_create_a_short_link(): void { $poll=$this->poll(); $this->actingAs($this->admin,'admin')->post("/admin/polls/{$poll->id}/links",['name'=>'Рассылка'])->assertRedirect(); $this->assertDatabaseHas('short_links',['poll_id'=>$poll->id,'name'=>'Рассылка']); }
+    public function test_admin_can_create_a_short_link(): void
+    {
+        $poll = $this->poll();
+        $this->actingAs($this->admin, 'admin')->post("/admin/polls/{$poll->id}/links", ['name' => 'Рассылка'])->assertRedirect();
+        $this->assertDatabaseHas('short_links', ['poll_id' => $poll->id, 'name' => 'Рассылка']);
+        $link = $poll->links()->firstOrFail();
+        $this->get('/'.$link->code)->assertOk()->assertSee('Выберите вариант');
+    }
+    public function test_admin_can_create_a_link_for_a_draft_and_use_it_after_publishing(): void
+    {
+        $poll = $this->poll('draft');
+        $this->actingAs($this->admin, 'admin')->get("/admin/polls/{$poll->id}/links/create")->assertOk();
+        $this->post("/admin/polls/{$poll->id}/links", ['name' => 'Ссылка заранее'])->assertRedirect();
+        $link = $poll->links()->firstOrFail();
+        $this->get('/'.$link->code)->assertNotFound();
+        app(\App\Services\PollManagementService::class)->publish($poll);
+        $this->get('/'.$link->code)->assertOk()->assertSee('Выберите вариант');
+    }
+    public function test_reseeding_creates_public_links_for_published_polls(): void
+    {
+        $this->seed(\Database\Seeders\PollSystemSeeder::class);
+        $poll = Poll::where('status', PollStatus::Published)->firstOrFail();
+        $link = $poll->links()->where('is_active', true)->firstOrFail();
+        $this->get('/'.$link->code)->assertOk();
+    }
     public function test_public_poll_page_shows_question(): void { $poll=$this->poll(); $link=$this->link($poll); $this->get('/'.$link->code)->assertOk()->assertSee('Выберите вариант'); }
     public function test_public_poll_accepts_a_valid_answer_and_stores_snapshots(): void
     {

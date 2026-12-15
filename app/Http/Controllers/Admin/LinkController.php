@@ -13,7 +13,10 @@ use Illuminate\Support\Str;
 class LinkController extends Controller
 {
     public function index(Poll $poll) { return view('admin.links.index', ['poll' => $poll, 'links' => $poll->links()->withTrashed()->withCount(['responses as completed_count' => fn ($q) => $q->whereNotNull('completed_at')])->latest()->paginate(20)]); }
-    public function create(Poll $poll) { return view('admin.links.form', ['poll' => $poll, 'link' => new ShortLink]); }
+    public function create(Poll $poll)
+    {
+        return view('admin.links.form', ['poll' => $poll, 'link' => new ShortLink]);
+    }
     public function store(SaveShortLinkRequest $request, Poll $poll)
     {
         $data = $request->validated();

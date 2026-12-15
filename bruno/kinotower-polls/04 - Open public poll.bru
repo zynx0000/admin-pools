@@ -1,0 +1,26 @@
+meta {
+  name: Open public poll
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/{{shortCode}}
+  body: none
+  auth: none
+}
+
+headers {
+  Accept: text/html
+}
+
+assert {
+  res.status: 200
+}
+
+tests {
+  test("Opens the public poll form", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.include("АНОНИМНЫЙ ОПРОС");
+  });
+}

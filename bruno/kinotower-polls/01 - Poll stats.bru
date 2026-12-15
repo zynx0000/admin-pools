@@ -1,0 +1,33 @@
+meta {
+  name: Poll stats
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/polls/{{pollId}}/stats
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{apiToken}}
+}
+
+headers {
+  Accept: application/json
+}
+
+assert {
+  res.status: 200
+}
+
+tests {
+  test("Returns poll statistics", function() {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body).to.have.property("poll");
+    expect(body).to.have.property("responses");
+    expect(body).to.have.property("questions");
+  });
+}

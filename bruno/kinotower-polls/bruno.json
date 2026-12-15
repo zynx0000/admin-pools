@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Kinotower Polls API",
+  "type": "collection",
+  "ignore": [".env", "README.md"]
+}

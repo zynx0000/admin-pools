@@ -21,5 +21,6 @@ class Poll extends Model
     public function links(): HasMany { return $this->hasMany(ShortLink::class); }
     public function responses(): HasMany { return $this->hasMany(PollResponse::class); }
     public function scopePublished(Builder $query): Builder { return $query->where('status', PollStatus::Published->value)->where(fn ($q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', now()))->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', now())); }
+    public function canAcceptResponses(): bool { return $this->status === PollStatus::Published && (! $this->starts_at || $this->starts_at->isPast()) && (! $this->ends_at || $this->ends_at->isFuture()); }
     public function hasResponses(): bool { return $this->responses()->whereNotNull('completed_at')->exists(); }
 }
