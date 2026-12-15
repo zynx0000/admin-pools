@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PollStatus;
+use App\Http\Requests\SubmitPollResponseRequest;
 use App\Models\Poll;
 use App\Models\PollResponse;
 use App\Models\ShortLink;
@@ -30,7 +31,7 @@ class PublicPollController extends Controller
         return response()->view('public.poll', compact('poll', 'link'))->withCookie($cookie);
     }
 
-    public function submit(Request $request, string $code)
+    public function submit(SubmitPollResponseRequest $request, string $code)
     {
         $key = 'poll-submit:'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, 10)) return response()->json(['message' => 'Подождите минуту перед следующей отправкой.'], 429);
@@ -42,7 +43,7 @@ class PublicPollController extends Controller
         abort_unless($browser, 419, 'Сначала откройте опрос в браузере.');
         $hash = hash('sha256', $browser);
         $questions = $poll->questions->keyBy('id');
-        $data = $request->validate(['answers' => ['required', 'array'], 'answers.*' => ['nullable']]);
+        $data = $request->validated();
         $issued = (int) session()->pull('poll-issued:'.$link->id.':'.$hash, now()->timestamp);
         DB::transaction(function () use ($request, $link, $poll, $questions, $data, $hash, $issued) {
             $locked = ShortLink::whereKey($link->id)->lockForUpdate()->firstOrFail();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AdminLoginRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,9 +12,9 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     public function create() { return view('admin.auth.login'); }
-    public function store(Request $request)
+    public function store(AdminLoginRequest $request)
     {
-        $data = $request->validate(['login' => ['required', 'string', 'max:64'], 'password' => ['required', 'string', 'max:1000']]);
+        $data = $request->validated();
         $key = mb_strtolower(trim($data['login'])).'|'.$request->ip();
         if (RateLimiter::tooManyAttempts($key, config('polls.login_attempts'))) {
             $seconds = RateLimiter::availableIn($key);

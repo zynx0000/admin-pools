@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ExcludePollResponseRequest;
+use App\Http\Requests\PollResponseIndexRequest;
+use App\Http\Requests\ReportIndexRequest;
 use App\Models\Poll;
 use App\Models\PollResponse;
 use Illuminate\Http\Request;
@@ -11,16 +14,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResponseController extends Controller
 {
-    public function index(Request $request)
+    public function index(PollResponseIndexRequest $request)
     {
-        $filters = $request->validate(['poll_id' => ['nullable', 'integer', 'exists:polls,id'], 'link_id' => ['nullable', 'integer'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'suspicious' => ['nullable', 'in:0,1'], 'excluded' => ['nullable', 'in:0,1']]);
+        $filters = $request->validated();
         $responses = PollResponse::with(['poll', 'shortLink'])->whereNotNull('completed_at')->when(isset($filters['poll_id']), fn ($q) => $q->where('poll_id', $filters['poll_id']))->when(isset($filters['link_id']), fn ($q) => $q->where('short_link_id', $filters['link_id']))->when(isset($filters['from']), fn ($q) => $q->whereDate('completed_at', '>=', now()->parse($filters['from'], config('polls.timezone'))->utc()))->when(isset($filters['to']), fn ($q) => $q->whereDate('completed_at', '<=', now()->parse($filters['to'], config('polls.timezone'))->utc()))->when(isset($filters['suspicious']), fn ($q) => $q->where('is_suspicious', (bool) $filters['suspicious']))->when(isset($filters['excluded']), fn ($q) => $q->where('is_excluded', (bool) $filters['excluded']))->latest('completed_at')->paginate(20)->withQueryString();
         return view('admin.responses.index', ['responses' => $responses, 'polls' => Poll::orderBy('title')->get(), 'filters' => $filters]);
     }
     public function show(PollResponse $response) { $response->load('poll', 'shortLink', 'answers.selectedOptions'); return view('admin.responses.show', compact('response')); }
-    public function exclude(Request $request, PollResponse $response)
+    public function exclude(ExcludePollResponseRequest $request, PollResponse $response)
     {
-        $request->validate(['excluded' => ['required', 'boolean']]);
         $response->update(['is_excluded' => $request->boolean('excluded')]);
         return back()->with('success', 'Статус ответа в отчётах обновлён.');
     }
@@ -39,9 +41,10 @@ class ResponseController extends Controller
             }); fclose($out);
         }, 'poll-'.$poll->id.'-responses.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
-    public function reports(Request $request)
+    public function reports(ReportIndexRequest $request)
     {
-        $poll = Poll::with('questions.options')->find($request->integer('poll_id') ?: Poll::query()->value('id'));
+        $filters = $request->validated();
+        $poll = Poll::with('questions.options')->find($filters['poll_id'] ?? Poll::query()->value('id'));
         if (! $poll) return view('admin.reports.index', ['poll' => null, 'reports' => []]);
         $reports = [];
         foreach ($poll->questions as $question) {

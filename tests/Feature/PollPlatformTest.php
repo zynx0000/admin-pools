@@ -50,7 +50,30 @@ class PollPlatformTest extends TestCase
     public function test_admin_can_create_category(): void { $this->actingAs($this->admin,'admin')->post('/admin/categories',['title'=>'Новые темы'])->assertRedirect('/admin/categories'); $this->assertDatabaseHas('categories',['title'=>'Новые темы']); }
     public function test_category_titles_are_case_insensitive_unique(): void { $this->actingAs($this->admin,'admin')->post('/admin/categories',['title'=>'ОБРАЗОВАНИЕ'])->assertRedirect(); $this->assertDatabaseCount('categories',1); }
     public function test_category_with_poll_cannot_be_deleted(): void { $this->poll(); $this->actingAs($this->admin,'admin')->delete('/admin/categories/'.$this->category->id)->assertRedirect()->assertSessionHas('error'); $this->assertDatabaseHas('categories',['id'=>$this->category->id]); }
-    public function test_analyst_cannot_manage_categories(): void { $analyst=Admin::create(['login'=>'analyst','name'=>'Аналитик','role'=>'analyst','password'=>'password']); $this->actingAs($analyst,'admin')->get('/admin/categories')->assertForbidden(); }
+    public function test_analyst_can_view_read_only_admin_sections(): void
+    {
+        $analyst = Admin::create(['login'=>'analyst','name'=>'Аналитик','role'=>'analyst','password'=>'password']);
+        $poll = $this->poll();
+        $response = PollResponse::create(['poll_id'=>$poll->id,'short_link_id'=>$this->link($poll)->id,'browser_hash'=>str_repeat('d',64),'issued_at'=>now()->subMinute(),'completed_at'=>now(),'duration_seconds'=>60]);
+        $this->actingAs($analyst,'admin');
+        $this->get('/admin/categories')->assertOk()->assertSee('Образование');
+        $this->get('/admin/polls')->assertOk()->assertSee('Тестовый опрос');
+        $this->get("/admin/polls/{$poll->id}")->assertOk()->assertSee('Выберите вариант');
+        $this->get('/admin/responses')->assertOk()->assertSee('Тестовый опрос');
+        $this->get("/admin/responses/{$response->id}")->assertOk();
+        $this->get("/admin/reports?poll_id={$poll->id}")->assertOk();
+    }
+    public function test_analyst_cannot_change_data_or_open_admin_settings(): void
+    {
+        $analyst = Admin::create(['login'=>'analyst','name'=>'Аналитик','role'=>'analyst','password'=>'password']);
+        $poll = $this->poll();
+        $this->actingAs($analyst,'admin');
+        $this->get('/admin/categories/create')->assertForbidden();
+        $this->get('/admin/polls/create')->assertForbidden();
+        $this->get('/admin/api-tokens')->assertForbidden();
+        $this->get('/admin/audit')->assertForbidden();
+        $this->post("/admin/polls/{$poll->id}/publish")->assertForbidden();
+    }
     public function test_poll_list_requires_authentication_and_works_for_admin(): void { $this->get('/admin/polls')->assertRedirect('/admin/login'); $this->actingAs($this->admin,'admin')->get('/admin/polls')->assertOk(); }
     public function test_admin_can_open_poll_creation_form(): void { $this->actingAs($this->admin,'admin')->get('/admin/polls/create')->assertOk()->assertSee('Новый опрос'); }
     public function test_admin_can_save_a_poll_with_questions_and_options(): void
